@@ -14,6 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import AttachmentGallery, { type AttachmentView } from "@/components/AttachmentGallery";
 
 type Person = { _id?: string; name?: string; role?: string };
 type Comment = {
@@ -36,6 +37,7 @@ type ReportDetail = {
   targetUserId?: Person | null;
   locationId?: { name?: string; address?: string } | string;
   comments?: Comment[];
+  attachments?: AttachmentView[];
 };
 type CurrentUser = { _id?: string; role: string };
 
@@ -188,6 +190,7 @@ export default function ReportDetailPage() {
             <div className="mt-6 border-t border-slate-100 pt-6">
               <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500"><FileText className="h-4 w-4" />Report details</h2>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{report.details || "No additional details were provided."}</p>
+              <AttachmentGallery attachments={report.attachments} />
             </div>
           </div>
         </article>

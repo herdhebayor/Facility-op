@@ -5,32 +5,11 @@ import { requireSession } from "@/lib/requireSession";
 import User from "@/models/User";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
+import { addAttachmentPreviewUrls, AttachmentError, verifyAttachments } from "@/lib/cloudinaryAttachments";
+import { assignedLocationId, targetIsAllowed } from "@/lib/chatAccess";
 
 const EDIT_WINDOW_MS = 60 * 60 * 1000;
 const ALLOWED_REACTIONS = ["👍", "❤️", "😂", "👏"];
-
-function assignedLocationId(user, session) {
-  return String(user?.locationId || session.locationId || session.locationIds?.[0] || "");
-}
-
-function targetIsAllowed(session, currentUser, target) {
-  if (!target || String(target._id) === String(session.userId)) return false;
-  if (target.companyId && String(target.companyId) !== String(session.companyId)) return false;
-
-  const myLocation = assignedLocationId(currentUser, session);
-  const theirLocation = String(target.locationId || "");
-
-  if (session.role === "admin") return target.role === "manager";
-  if (session.role === "manager") {
-    return target.role === "admin"
-      || (target.role === "staff" && Boolean(myLocation) && theirLocation === myLocation)
-      || (target.role === "manager" && Boolean(myLocation) && Boolean(theirLocation) && theirLocation !== myLocation);
-  }
-  return session.role === "staff"
-    && (target.role === "staff" || target.role === "manager")
-    && Boolean(myLocation)
-    && theirLocation === myLocation;
-}
 
 function normalizeId(value) {
   return String(value?._id || value || "");
@@ -131,6 +110,11 @@ export async function GET() {
     return allowedContactIds.has(otherUserId);
   });
 
+  const messagesWithPreviews = messages.map((message) => ({
+    ...message,
+    attachments: message.attachments?.length ? addAttachmentPreviewUrls(message.attachments, "chat", message._id) : [],
+  }));
+
   return NextResponse.json({
     me: {
       _id: currentUser._id,
@@ -139,7 +123,7 @@ export async function GET() {
     },
     contacts,
     conversations,
-    messages,
+    messages: messagesWithPreviews,
   });
 }
 
@@ -228,8 +212,20 @@ export async function POST(req) {
       if (conversation.type === "group" && session.role !== "admin") {
         return NextResponse.json({ error: "Only admins can post to the manager broadcast" }, { status: 403 });
       }
-      if (typeof body.text !== "string" || !body.text.trim() || body.text.trim().length > 8000) {
-        return NextResponse.json({ error: "Message must be between 1 and 8000 characters" }, { status: 400 });
+      if (typeof body.text !== "string" || body.text.trim().length > 8000) {
+        return NextResponse.json({ error: "Message must be no more than 8000 characters" }, { status: 400 });
+      }
+      let attachments;
+      try {
+        attachments = await verifyAttachments(body.attachments ?? [], session, "chat");
+      } catch (attachmentError) {
+        if (attachmentError instanceof AttachmentError) {
+          return NextResponse.json({ error: attachmentError.message }, { status: attachmentError.status });
+        }
+        throw attachmentError;
+      }
+      if (!body.text.trim() && !attachments.length) {
+        return NextResponse.json({ error: "Write a message or attach a file before sending" }, { status: 400 });
       }
       const participants = conversation.participants.map(normalizeId);
       const recipients = participants.filter((participantId) => participantId !== String(session.userId));
@@ -247,15 +243,21 @@ export async function POST(req) {
         senderId: session.userId,
         recipientId: recipients.length === 1 ? recipients[0] : null,
         text: body.text.trim(),
+        attachments,
         seenBy: [session.userId],
       });
       conversation.hiddenFor = [];
-      conversation.lastMessage = body.text.trim().slice(0, 160);
+      conversation.lastMessage = (body.text.trim() || `Attachment: ${attachments[0].originalName}`).slice(0, 160);
       conversation.lastMessageAt = new Date();
       await conversation.save();
 
       const populatedMessage = await Message.findById(message._id).populate("senderId", "_id name role").lean();
-      return NextResponse.json({ message: populatedMessage }, { status: 201 });
+      return NextResponse.json({
+        message: {
+          ...populatedMessage,
+          attachments: addAttachmentPreviewUrls(populatedMessage.attachments || [], "chat", populatedMessage._id),
+        },
+      }, { status: 201 });
     }
 
     if (body.action === "remove-conversation") {
@@ -311,6 +313,7 @@ export async function POST(req) {
         message.iv = "";
         message.keyEnvelopes = [];
         message.text = "";
+        message.attachments = [];
         await message.save();
         return NextResponse.json({ success: true });
       }
@@ -347,6 +350,9 @@ export async function POST(req) {
 
     return NextResponse.json({ error: "Invalid chat action" }, { status: 400 });
   } catch (chatError) {
+    if (chatError instanceof AttachmentError) {
+      return NextResponse.json({ error: chatError.message }, { status: chatError.status });
+    }
     console.error("Chat API error:", chatError);
     return NextResponse.json({ error: "Unable to complete the chat action. Please try again." }, { status: 500 });
   }

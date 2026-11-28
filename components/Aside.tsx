@@ -143,13 +143,24 @@ function Aside() {
   const isManagerRoute = role === 'manager'; 
   
 
-  const menuItems = isManagerRoute
+  const menuItems =isAdminRoute ? 
+    [
+          { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
+          { name: 'Staff', path: '/admin/staff', icon: UserRoundGroup },
+          { name: 'Location', path: `/admin/location`, icon: MapPin },
+          { name: 'Departments', path: '/admin/departments', icon: Group },
+          { name: 'Messages', path: '/admin/chat', icon: MessageSquareText },
+          { name: 'Reports', path: '/admin/report', icon: ClipboardMinus },
+          { name: 'Me', path: '/admin/me', icon: UserRound },
+        ]
+  :
+   isManagerRoute
       ? [
           { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
           { name: 'Staff', path: '/staff', icon: UserRoundGroup },
           { name: 'Location', path: `/location/${user.locationId}`, icon: MapPin },
           { name: 'Departments', path: '/departments', icon: Group },
-          { name: 'Connect', path: '/chat', icon: MessageSquareText },
+          { name: 'Messages', path: '/chat', icon: MessageSquareText },
           { name: 'Reports', path: '/report', icon: ClipboardMinus },
           { name: 'Tasks', path: '/jobs', icon: BriefcaseBusiness },
           { name: 'Me', path: '/me', icon: UserRound },
@@ -157,7 +168,7 @@ function Aside() {
       : [
           { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
           { name: 'Location', path: `/location/${user.locationId}`, icon: MapPin },
-          { name: 'Connect', path: '/chat', icon: MessageSquareText },
+          { name: 'Messages', path: '/chat', icon: MessageSquareText },
           { name: 'My department', path: `/departments/${department._id}`, icon: Users },
           { name: 'Reports', path: '/report', icon: ClipboardMinus },
           { name: 'Routine checks', path: '/routines', icon: ClipboardCheck },

@@ -11,8 +11,6 @@ export default async function LocationPage() {
   if(!session){
     redirect('/login')
   }
-
-    (user)
   return <LocationUi user={user}/>
   
 }

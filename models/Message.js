@@ -7,6 +7,13 @@ const MessageSchema = new mongoose.Schema(
     senderId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     recipientId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
     text: { type: String, default: "", trim: true },
+    attachments: [{
+      publicId: { type: String, required: true },
+      resourceType: { type: String, enum: ["image", "raw"], required: true },
+      format: { type: String, required: true },
+      originalName: { type: String, required: true },
+      size: { type: Number, required: true },
+    }],
     ciphertext: { type: String, default: "" },
     iv: { type: String, default: "" },
     keyEnvelopes: [{
@@ -29,7 +36,11 @@ MessageSchema.index({ conversationId: 1, createdAt: 1 });
 MessageSchema.index({ senderId: 1, recipientId: 1, createdAt: 1 });
 
 const existingMessageModel = mongoose.models.Message;
-if (existingMessageModel && (!existingMessageModel.schema.path("ciphertext") || !existingMessageModel.schema.path("editedAt"))) {
+if (existingMessageModel && (
+  !existingMessageModel.schema.path("ciphertext")
+  || !existingMessageModel.schema.path("editedAt")
+  || !existingMessageModel.schema.path("attachments")
+)) {
   mongoose.deleteModel("Message");
 }
 

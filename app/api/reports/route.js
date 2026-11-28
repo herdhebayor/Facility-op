@@ -4,6 +4,7 @@ import Location from "@/models/Location";
 import Report from "@/models/Report";
 import User from "@/models/User";
 import { requireSession } from "@/lib/requireSession";
+import { addAttachmentPreviewUrls, AttachmentError, verifyAttachments } from "@/lib/cloudinaryAttachments";
 
 function locationScope(session, requestedLocationId) {
   if (session.role === "admin") {
@@ -49,7 +50,12 @@ export async function GET(req) {
     .limit(100)
     .lean();
 
-  return NextResponse.json({ reports });
+  return NextResponse.json({
+    reports: reports.map((report) => ({
+      ...report,
+      attachments: report.attachments?.length ? addAttachmentPreviewUrls(report.attachments, "report", report._id) : [],
+    })),
+  });
 }
 
 export async function POST(req) {
@@ -65,6 +71,7 @@ export async function POST(req) {
     type,
     locationId,
     photoUrls,
+    attachments: requestedAttachments,
     targetUserId,
     commentText,
     status,
@@ -112,7 +119,12 @@ export async function POST(req) {
       .populate("comments.authorId", "name role")
       .lean();
 
-    return NextResponse.json({ report: populated });
+    return NextResponse.json({
+      report: {
+        ...populated,
+        attachments: populated.attachments?.length ? addAttachmentPreviewUrls(populated.attachments, "report", populated._id) : [],
+      },
+    });
   }
 
   if (action === "suspend-user") {
@@ -176,6 +188,16 @@ export async function POST(req) {
     }
   }
 
+  let attachments;
+  try {
+    attachments = await verifyAttachments(requestedAttachments ?? [], session, "report");
+  } catch (attachmentError) {
+    if (attachmentError instanceof AttachmentError) {
+      return NextResponse.json({ error: attachmentError.message }, { status: attachmentError.status });
+    }
+    throw attachmentError;
+  }
+
   const report = await Report.create({
     companyId: session.companyId,
     locationId,
@@ -187,6 +209,7 @@ export async function POST(req) {
     title: String(title).trim(),
     details: typeof details === "string" ? details.trim() : "",
     photoUrls: Array.isArray(photoUrls) ? photoUrls : [],
+    attachments,
   });
 
   const populated = await Report.findById(report._id)
@@ -195,5 +218,10 @@ export async function POST(req) {
     .populate("comments.authorId", "name role")
     .lean();
 
-  return NextResponse.json({ report: populated }, { status: 201 });
+  return NextResponse.json({
+    report: {
+      ...populated,
+      attachments: populated.attachments?.length ? addAttachmentPreviewUrls(populated.attachments, "report", populated._id) : [],
+    },
+  }, { status: 201 });
 }

@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, Check, MessageSquareText, Send, Users, Trash, RotateCcw, Pencil, Forward } from "lucide-react";
+import { ArrowLeft, Check, MessageSquareText,LoaderCircle, Send, Users, Trash, RotateCcw, Pencil, Forward } from "lucide-react";
 import { ChatSkeleton } from "@/components/PageSkeleton";
 import {useRouter} from "next/navigation";
 import { decryptChatMessage, importChatPrivateKey } from "@/lib/chatCrypto";
+import AttachmentPicker from "@/components/AttachmentPicker";
+import AttachmentGallery, { type AttachmentView } from "@/components/AttachmentGallery";
+import { getAttachmentFileInfo } from "@/lib/attachmentPolicy";
+import { uploadAttachments } from "@/lib/uploadAttachments";
 
 type Contact = {
   _id: string;
@@ -32,6 +36,8 @@ type ChatMessage = {
   keyEnvelopes?: { userId: string | { _id: string }; wrappedKey: string }[];
   seenBy?: string[];
   reactions?: { userId: string; emoji: string }[];
+  attachments?: AttachmentView[];
+  deliveryState?: "sending" | "delivered";
   deletedForEveryone?: boolean;
   createdAt: string;
   editedAt?: string;
@@ -126,6 +132,8 @@ export default function ChatPage() {
   const [selectedConversationId, setSelectedConversationId] = useState("");
   const [decryptedText, setDecryptedText] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [filePickerKey, setFilePickerKey] = useState(0);
   const [editMessageId, setEditMessageId] = useState("");
   const [editDraft, setEditDraft] = useState("");
   const [openMenuId, setOpenMenuId] = useState("");
@@ -347,26 +355,61 @@ export default function ChatPage() {
     }
   }
 
-  async function sendMessage(event?: FormEvent<HTMLFormElement>) {
+async function sendMessage(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     const text = draft.trim();
-    if (!selectedConversation || !me || !text || working) return;
+    if (!selectedConversation || !me || (!text && !selectedFiles.length) || working) return;
     setWorking(true);
     setError("");
+    setNotice("");
+    const pendingId = `pending-${crypto.randomUUID()}`;
+    const localAttachments = selectedFiles.map((file) => {
+      const fileInfo = getAttachmentFileInfo(file.name, file.type)!;
+      return {
+        resourceType: fileInfo.resourceType,
+        format: fileInfo.format,
+        originalName: file.name,
+        size: file.size,
+        previewUrl: URL.createObjectURL(file),
+      } as AttachmentView;
+    });
+    const pendingMessage: ChatMessage = {
+      _id: pendingId,
+      conversationId: selectedConversation._id,
+      senderId: me._id,
+      text,
+      attachments: localAttachments,
+      createdAt: new Date().toISOString(),
+      deliveryState: "sending",
+    };
+    setMessages((current) => [...current, pendingMessage]);
+    setDraft("");
     try {
+      const attachments = await uploadAttachments(selectedFiles, "chat");
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "send", conversationId: selectedConversation._id, text }),
+        body: JSON.stringify({ action: "send", conversationId: selectedConversation._id, text, attachments }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to send the message.");
+      const deliveredMessage: ChatMessage = { ...data.message, deliveryState: "delivered" };
+      setMessages((current) => current.map((message) => message._id === pendingId ? deliveredMessage : message));
+      setSelectedFiles([]);
+      setFilePickerKey((current) => current + 1);
+      setConversations((current) => [
+        { ...selectedConversation, lastMessageAt: deliveredMessage.createdAt },
+        ...current.filter((conversation) => conversation._id !== selectedConversation._id),
+      ]);
       setNotice("Message sent.");
-      setDraft("");
       await loadChat();
     } catch (sendError) {
+      setMessages((current) => current.filter((message) => message._id !== pendingId));
+      setDraft(text);
+      console.log(sendError)
       setError(sendError instanceof Error ? sendError.message : "Unable to send the message.");
     } finally {
+      localAttachments.forEach((attachment) => URL.revokeObjectURL(attachment.previewUrl));
       setWorking(false);
     }
   }
@@ -442,8 +485,8 @@ export default function ChatPage() {
   return (
     <main className="h-[calc(100vh-100px)] w-full bg-slate-100 overflow-y-hidden p-4 text-slate-700 ">
       <div className="mx-auto w-full flex flex-col gap-4 h-full  lg:flex-row">
-        {error && <div role="alert" className="fixed left-1/2 top-24 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-lg">{error}</div>}
-        {notice && <div role="status" className="fixed left-1/2 top-24 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-lg">{notice}<button type="button" onClick={() => setNotice("")} className="ml-3 font-semibold underline cursor-pointer">Dismiss</button></div>}
+        {error && <div role="alert" className="fixed left-1/2 top-6 z-1000 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</div>}
+        {notice && <div role="alert" className="fixed left-1/2 top-6 z-1000 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{notice}<button type="button" onClick={() => setNotice("")} className="ml-3 font-semibold underline cursor-pointer">Dismiss</button></div>}
         <aside className={`w-full shrink-0 rounded-xl h-[calc(100%-60px)] overflow-hidden  bg-white p-4 shadow-sm lg:block lg:w-80 lg:overflow-y-auto ${selectedConversationId ? "hidden" : "block"}`}>
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
@@ -458,7 +501,7 @@ export default function ChatPage() {
             Messages are saved to your account and available whenever you are signed in. Message content is stored by the service and is not end-to-end encrypted.
           </div>
 
-          {isAdmin && <button type="button" onClick={() => void startConversation({ groupType: "all-managers" })} className="mt-4 flex w-full items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white   hover:bg-indigo-700"><Users className="h-4 w-4" />Broadcast to all managers</button>}
+          {isAdmin && <button type="button" onClick={() => void startConversation({ groupType: "all-managers" })} className="mt-4 flex w-full items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm cursor-pointer font-semibold text-white   hover:bg-indigo-700"><Users className="h-4 w-4" />Broadcast to all managers</button>}
 
           <div className="mt-5 ">
             <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Your conversations</p>
@@ -471,7 +514,7 @@ export default function ChatPage() {
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><MessageSquareText className="h-4 w-4" /></span>
                     <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
                   </button>
-                  <button type="button" title="Remove from my conversations" aria-label={`Remove ${title} from my conversations`} disabled={working} onClick={() => void removeConversation(conversation)} className="mr-2 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50">
+                  <button type="button" title="Remove from my conversations" aria-label={`Remove ${title} from my conversations`} disabled={working} onClick={() => void removeConversation(conversation)} className="mr-2 rounded-lg p-2 cursor-pointer text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50">
                     <Trash className="h-4 w-4" />
                   </button>
                 </div>;
@@ -501,7 +544,7 @@ export default function ChatPage() {
           </div>
         </aside>
 
-        <section className={`max-h-[calc(100%-70px)] min-w-0 flex-1 flex-col overflow-hidden rounded-xl b bg-white shadow-sm lg:flex lg:min-h-0 ${selectedConversationId ? "flex" : "hidden lg:flex"}`}>
+        <section className={`max-h-[calc(100%-70px)] min-w-0 flex-1 flex-col overflow-hidden rounded-xl  bg-white shadow-md lg:flex lg:min-h-0 ${selectedConversationId ? "flex" : "hidden lg:flex"}`}>
           <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               {selectedConversationId && <button type="button" onClick={() => setSelectedConversationId("")} title="Back to contacts" aria-label="Back to contacts" className="rounded-xl p-2 text-slate-500   cursor-pointer hover:bg-slate-100 lg:hidden"><ArrowLeft className="h-5 w-5" /></button>}
@@ -518,7 +561,7 @@ export default function ChatPage() {
             <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700">Saved chat</span>
           </header>
 
-          <div className="flex-1  space-y-4 overflow-y-scroll bg-zinc-100 p-4 ">
+          <div className="flex-1  space-y-4 overflow-y-scroll bg-slate-100 p-4 ">
             {!selectedConversation && <div className="flex h-full min-h-56  flex-col items-center justify-center text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-indigo-500 shadow-sm"><MessageSquareText className="h-6 w-6" /></span>
               <h3 className="mt-4 font-semibold text-slate-800">Your conversations, kept private</h3>
@@ -531,12 +574,24 @@ export default function ChatPage() {
               const seenByOthers = message.seenBy?.some((userId) => idOf(userId) !== me?._id) || false;
               return <article  key={message._id} className={`flex relative cursor-pointer ${mine ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[88%]  sm:max-w-[75%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
-                  <div title="Click to show message actions" onClick={() => setOpenMenuId((current) => current === message._id ? "" : message._id)} className={`rounded-2xl min-w-35 px-3.5 py-2.5 shadow-sm ${mine ? "rounded-br-md bg-indigo-600 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
+                  <div title={message.deliveryState === "sending" ? "Sending message" : "Click to show message actions"} onClick={(event) => {
+                    if (message.deliveryState === "sending") return;
+                    if ((event.target as HTMLElement).closest("a")) return;
+                    setOpenMenuId((current) => current === message._id ? "" : message._id);
+                  }} className={`rounded-2xl min-w-35 px-3.5 py-2.5 shadow-sm ${mine ? "rounded-br-md bg-indigo-600 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}
+                  >
                     {editMessageId === message._id ? <form onSubmit={(event) => { event.preventDefault(); void updateMessage("edit", message); }} className="flex gap-2">
                       <input autoFocus value={editDraft} onChange={(event) => setEditDraft(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/30 bg-white/10 px-2 py-1 text-sm text-inherit outline-none" />
                       <button type="submit" disabled={working || !editDraft.trim()} className="rounded-lg bg-white/20 p-1.5 disabled:opacity-50" aria-label="Save edited message"><Check className="h-4 w-4" /></button>
-                    </form> : <p className="whitespace-pre-wrap wrap-break-word text-sm">{message.deletedForEveryone ? "This message was deleted." : message.text || decryptedText[message._id] || (message.ciphertext ? "This older encrypted message cannot be read in this session." : "")}</p>}
-                    <p title={new Date(message.createdAt).toLocaleString("en-US")} className={`mt-1 text-[10px] ${mine ? "text-indigo-200" : "text-slate-400"}`}>{formatMessageTime(message.createdAt)}{message.editedAt ? " · edited" : ""}{mine && seenByOthers ? " · Seen" : ""}</p>
+                    </form> : (message.deletedForEveryone || message.text || decryptedText[message._id] || message.ciphertext) && <p className="whitespace-pre-wrap wrap-break-word text-sm">
+                      {message.deletedForEveryone ? "This message was deleted." : message.text || decryptedText[message._id] || "This older encrypted message cannot be read in this session."}
+                      </p>}
+                    {!message.deletedForEveryone && <AttachmentGallery attachments={message.attachments} />}
+                    <p title={new Date(message.createdAt).toLocaleString("en-US")} className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${mine ? "text-indigo-200" : "text-slate-400"}`}>
+                      {formatMessageTime(message.createdAt)}{message.editedAt ? " · edited" : ""}{mine && seenByOthers ? " · Seen" : ""}
+                      {mine && message.deliveryState === "sending" && <LoaderCircle className="h-3 w-3 animate-spin" aria-label="Sending" />}
+                      {mine && message.deliveryState !== "sending" && <Check className="h-3 w-3" aria-label="Delivered" />}
+                    </p>
                   </div>
                   {messageReactions.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{reactions.map((emoji) => {
                     const matching = messageReactions.filter((reaction) => reaction.emoji === emoji);
@@ -547,9 +602,9 @@ export default function ChatPage() {
                       {reactions.map((emoji) => <button key={emoji} type="button" title={`React with ${emoji}`} onClick={() => void updateMessage("react", message, { emoji })} className="cursor-pointer text-sm hover:bg-slate-100" aria-label={`React ${emoji}`}>{emoji}</button>)}
                     </div>
                     <div className="flex gap-2">
-                      {mine && withinEditWindow && <button type="button" title="Edit message" onClick={() => { setEditDraft(decryptedText[message._id] || ""); setEditMessageId(message._id); setOpenMenuId(""); }} className="text-xs hover:text-emerald-400"><Pencil className="h-4 w-4" /></button>}
+                      {mine && message.deliveryState !== "sending" && withinEditWindow && <button type="button" title="Edit message" onClick={() => { setEditDraft(decryptedText[message._id] || ""); setEditMessageId(message._id); setOpenMenuId(""); }} className="text-xs hover:text-emerald-400"><Pencil className="h-4 w-4" /></button>}
                     <button type="button" title="Delete for me" onClick={() => void updateMessage("delete-for-me", message)} className="cursor-pointer text-xs text-slate-700 hover:text-rose-700"><Trash className="h-4 w-4" /></button>
-                    {mine && withinEditWindow && <button type="button" title="Unsend for everyone" onClick={() => void updateMessage("delete-for-everyone", message)} className="cursor-pointer text-xs hover:text-slate-700"><RotateCcw className="h-4 w-4" /></button>}
+                    {mine && message.deliveryState !== "sending" && withinEditWindow && <button type="button" title="Unsend for everyone" onClick={() => void updateMessage("delete-for-everyone", message)} className="cursor-pointer text-xs hover:text-slate-700"><RotateCcw className="h-4 w-4" /></button>}
                     <button type="button" title="Share message" onClick={() => void shareMessage(message)} className="cursor-pointer text-xs hover:text-indigo-700"><Forward className="h-4 w-4" /></button>
                     </div>
                   </div>
@@ -559,11 +614,18 @@ export default function ChatPage() {
             })}
           </div>
 
-          <form onSubmit={(event) => void sendMessage(event)} className="border-t-2 border-slate-100 bg-slate-50/70 p-3 sm:p-4">
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 shadow-sm bg-slate-50 p-2">
-              <input value={draft} autoComplete="off" autoFocus autoCorrect="true" autoCapitalize="true" onChange={(event) => setDraft(event.target.value)} maxLength={8000} disabled={!selectedConversation || working} placeholder={selectedConversation ? `Message ${selectedTitle}…` : "Select a conversation to start"} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed" />
-              <button type="submit" disabled={!draft.trim() || !selectedConversation || working} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white   hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" /><span className="hidden sm:inline">Send</span></button>
+          <form onSubmit={(event) => void sendMessage(event)} className="border-t-2 border-slate-100 bg-white relative p-4">
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 shadow-md p-1">
+              <input value={draft} autoComplete="off" autoFocus autoCorrect="true" autoCapitalize="true" onChange={(event) => setDraft(event.target.value)} maxLength={8000} disabled={!selectedConversation || working} placeholder={selectedConversation ? `Message ${selectedTitle}…` : "Select a conversation to start"} className="min-w-0 flex-1 bg-transparent px-2 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed" />
+              <AttachmentPicker
+                key={filePickerKey}
+                disabled={!selectedConversation || working}
+                onFilesChange={setSelectedFiles}
+                onError={setError}
+              />
+              <button type="submit" disabled={(!draft.trim() && !selectedFiles.length) || !selectedConversation || working} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white   hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" /><span className="hidden sm:inline">Send</span></button>
             </div>
+            
             <p className="mt-1.5 px-1 text-[10px] text-slate-400">Messages are saved to your account · polling for new messages every 5 seconds</p>
           </form>
         </section>

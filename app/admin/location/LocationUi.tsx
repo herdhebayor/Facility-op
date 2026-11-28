@@ -128,7 +128,7 @@ export default function LocationUi({user}) {
                   </div>
                 ) : (
                   locations.map((location) => (
-                    <button key={location._id} onClick={()=> router.push(`/location/${location._id}`)} className="flex w-full hover:border-indigo-500 items-center cursor-pointer justify-between gap-4 rounded-2xl border shadow-sm border-slate-200 bg-slate-50 p-4">
+                    <button key={location._id} onClick={()=> router.push(`/admin/location/${location._id}`)} className="flex w-full hover:border-indigo-500 items-center cursor-pointer justify-between gap-4 rounded-2xl border shadow-sm border-slate-200 bg-slate-50 p-4">
                       <div className="flex items-start gap-3">
                         <div className="mt-1 rounded-xl bg-indigo-100 p-2 text-indigo-600">
                           <MapPin className="h-4 w-4" />

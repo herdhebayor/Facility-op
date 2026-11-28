@@ -14,6 +14,13 @@ const ReportSchema = new mongoose.Schema(
     details: { type: String, default: "" },
     status: { type: String, enum: ["open", "reviewed", "resolved"], default: "open" },
     photoUrls: [{ type: String }],
+    attachments: [{
+      publicId: { type: String, required: true },
+      resourceType: { type: String, enum: ["image", "raw"], required: true },
+      format: { type: String, required: true },
+      originalName: { type: String, required: true },
+      size: { type: Number, required: true },
+    }],
     comments: [
       {
         authorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -25,5 +32,10 @@ const ReportSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+const existingReportModel = mongoose.models.Report;
+if (existingReportModel && !existingReportModel.schema.path("attachments")) {
+  mongoose.deleteModel("Report");
+}
 
 export default mongoose.models.Report || mongoose.model("Report", ReportSchema);

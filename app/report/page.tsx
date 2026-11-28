@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
+import AttachmentPicker from "@/components/AttachmentPicker";
+import AttachmentGallery, { type AttachmentView } from "@/components/AttachmentGallery";
+import { uploadAttachments } from "@/lib/uploadAttachments";
 
 type LocationRecord = { _id: string; name: string };
 type StaffRecord = { _id: string; name: string; role: string; locationId?: string };
@@ -38,6 +41,7 @@ type ReportRecord = {
   userId?: { _id?: string; name?: string; role?: string } | null;
   targetUserId?: { _id?: string; name?: string } | null;
   comments?: ReportComment[];
+  attachments?: AttachmentView[];
 };
 
 function idOf(value: string | { _id?: string } | null | undefined) {
@@ -68,6 +72,8 @@ export default function ReportPage() {
   const [type, setType] = useState("routine");
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [filePickerKey, setFilePickerKey] = useState(0);
   const [targetUserId, setTargetUserId] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"all" | "inbox" | "sent">("all");
@@ -171,6 +177,7 @@ export default function ReportPage() {
 
     setSaving(true);
     try {
+      const attachments = await uploadAttachments(selectedFiles, "report");
       const response = await fetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -180,6 +187,7 @@ export default function ReportPage() {
           type,
           locationId: selectedLocationId,
           targetUserId: me?.role === "manager" && type === "staff_issue" ? targetUserId : undefined,
+          attachments,
         }),
       });
       const data = await response.json();
@@ -191,6 +199,8 @@ export default function ReportPage() {
       setTitle("");
       setDetails("");
       setTargetUserId("");
+      setSelectedFiles([]);
+      setFilePickerKey((current) => current + 1);
       setNotice(`Report sent to ${me?.role === "staff" ? "your manager" : me?.role === "manager" ? "an administrator" : "the selected recipient"}.`);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Unable to send report.");
@@ -318,11 +328,20 @@ export default function ReportPage() {
                 <label htmlFor="report-details" className="mb-1.5 block text-sm font-medium text-slate-700">Details</label>
                 <textarea id="report-details" rows={4} maxLength={5000} value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Add context, actions taken, or any follow-up needed..." className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
               </div>
-              <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              
+              <div className="flex flex-col gap-3 border-t relative border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-slate-500">This report will be routed to {me?.role === "staff" ? "your location manager" : "an administrator"}.</p>
+                <div className="flex items-center gap-2">
+                  <AttachmentPicker
+                key={filePickerKey}
+                disabled={saving}
+                onFilesChange={setSelectedFiles}
+                onError={setError}
+              />
                 <button type="submit" disabled={saving || locations.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white   hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
                   <Send className="h-4 w-4" />{saving ? "Sending..." : "Send report"}
                 </button>
+                </div>
               </div>
             </form>
           )}
@@ -385,6 +404,7 @@ export default function ReportPage() {
                     </button>
 
                     {report.details && <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600">{report.details}</p>}
+                    <AttachmentGallery attachments={report.attachments} />
                     {report.targetUserId?.name && <p className="mt-3 text-xs font-medium text-amber-700">Staff member: {report.targetUserId.name}</p>}
 
                     {(report.comments || []).length > 0 && (

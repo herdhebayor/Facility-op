@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireSession } from "@/lib/requireSession";
 import Report from "@/models/Report";
+import { addAttachmentPreviewUrls } from "@/lib/cloudinaryAttachments";
 
 export async function GET(_req, { params }) {
   const { session, error } = await requireSession();
@@ -40,5 +41,10 @@ export async function GET(_req, { params }) {
     return NextResponse.json({ error: "Report not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ report });
+  return NextResponse.json({
+    report: {
+      ...report,
+      attachments: report.attachments?.length ? addAttachmentPreviewUrls(report.attachments, "report", report._id) : [],
+    },
+  });
 }

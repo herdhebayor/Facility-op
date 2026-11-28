@@ -24,6 +24,18 @@ Password recovery is approved by an administrator. From a staff profile, an admi
 
 Set the server-side `COMPANY_REGISTRATION_KEY` environment variable before enabling company registration. Applicants must enter this key on `/register`; it is checked on the server and is never exposed to the browser. Do not use a `NEXT_PUBLIC_` prefix. Restart the development server after changing `.env`, and set the same variable in the deployment environment.
 
+## Chat and report attachments
+
+Create a Cloudinary account, then copy the cloud name, API key, and API secret from the Cloudinary dashboard into the server environment:
+
+```env
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+Keep these values server-side; do not add a `NEXT_PUBLIC_` prefix or commit them. The app signs browser uploads on the server and stores files as authenticated Cloudinary assets. Preview requests pass through an authenticated app route that checks access to the related chat or report before fetching the file. Supported files are images, PDF, Word, Excel, and CSV, up to 10 MB each and 5 files per message or report. Restart the development server after setting the variables, and add the same values to your deployment environment.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
