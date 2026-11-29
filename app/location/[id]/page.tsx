@@ -484,8 +484,8 @@ export default function LocationUi() {
                 
               </div>
 
-              {message && <p role="status" className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
-              {error && !isInviteOpen && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+              {message && <p role="status" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{message}</p>}
+              {error && !isInviteOpen && <p role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</p>}
 
               <div className="space-y-6">
                 {managers.length === 0 && staffGroups.length === 0 ? (
@@ -557,22 +557,6 @@ export default function LocationUi() {
                 )} 
               </div>
             </section>
-
-            {/* <section className={` min-w-fit w-full  rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-200/70`}>
-              <div className="mb-5">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Overview</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-slate-900">Departments</h2>
-                </div>
-                <div className="flex w-fit flex-col">
-                  {departments.length > 0 && departments.map((department) => (
-                    <div key={department._id} className="my-2 py-1 text-left text-sm">
-                      <p className="text-sm text-emerald-700">{department.name}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section> */}
         </div>
       </div>
       {isInviteOpen && location && (

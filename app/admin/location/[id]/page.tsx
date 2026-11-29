@@ -484,8 +484,8 @@ export default function LocationUi() {
                 
               </div>
 
-              {message && <p role="status" className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
-              {error && !isInviteOpen && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+              {message && <p role="status" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{message}</p>}
+              {error && !isInviteOpen && <p role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</p>}
 
               <div className="space-y-6">
                 {managers.length === 0 && staffGroups.length === 0 ? (

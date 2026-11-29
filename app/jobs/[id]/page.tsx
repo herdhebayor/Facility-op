@@ -148,7 +148,7 @@ export default function TaskDetailPage() {
     <main className="min-h-full bg-slate-100 p-4 text-slate-600   ">
       <div className=" space-y-5">
         <Link href="/jobs" className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white hover:text-indigo-700"><ArrowLeft className="h-4 w-4" />Back to tasks</Link>
-        {(error || notice) && <p role={error ? "alert" : "status"} className={`rounded-xl border p-3 text-sm ${error ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{error || notice}</p>}
+        {(error || notice) && <p role={error ? "alert" : "status"} className={`fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md  px-4 py-3 text-sm text-white shadow-lg ${error ? "bg-linear-to-br from-rose-500 to-rose-500" : "bg-linear-to-br from-emerald-500 to-emerald-500"}`}>{error || notice}</p>}
 
         <section className="overflow-hidden p-4 bg-white rounded-xl shadow-md">
           <div className=" p-6 text-white sm:p-8">

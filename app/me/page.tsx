@@ -252,8 +252,8 @@ export default function MePage() {
           </header>
         </div>
 
-        {error && <div className="p-4"> <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p></div>}
-        {departmentNotice && <div className="p-4"> <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{departmentNotice}</p></div>}
+        {error && <div role="alert" className="fixed left-1/2 top-6 z-40 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg"> {error}</div>}
+        {departmentNotice &&  <div role="status" className="fixed left-1/2 top-6 z-40 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{departmentNotice}</div>}
 
         {departmentDialogOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 py-6 backdrop-blur-sm">

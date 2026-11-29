@@ -487,8 +487,8 @@ export default function ChatPage() {
   return (
     <main className="h-[calc(100vh-100px)] w-full bg-slate-100 overflow-y-hidden p-4 text-slate-700    ">
       <div className="mx-auto w-full flex flex-col gap-4 h-full  lg:flex-row">
-        {error && <div role="alert" className="fixed left-1/2 top-6 z-40 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</div>}
-        {notice && <div role="alert" className="fixed left-1/2 top-6 z-40 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{notice}<button type="button" onClick={() => setNotice("")} className="ml-3 font-semibold underline cursor-pointer">Dismiss</button></div>}
+        {error && <div role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</div>}
+        {notice && <div role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{notice}<button type="button" onClick={() => setNotice("")} className="ml-3 font-semibold underline cursor-pointer">Dismiss</button></div>}
         <aside className={`w-full shrink-0 rounded-xl h-[calc(100%-60px)] overflow-hidden  bg-white p-4 shadow-sm lg:block lg:w-80 lg:overflow-y-auto ${selectedConversationId ? "hidden" : "block"}`}>
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">

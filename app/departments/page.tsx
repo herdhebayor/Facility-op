@@ -109,7 +109,12 @@ export default function DepartmentsPage() {
         </header>
 
         {departmentDialogOpen && <DepartmentForm setDepartmentDialogOpen={setDepartmentDialogOpen} user={user} locations={locations} onCreated={load}/>}
-        {error && <section role="alert" className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"><span>{error}</span><button type="button" onClick={() => void load()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white hover:bg-rose-700"><RotateCw className="h-4 w-4" />Try again</button></section>}
+        {error && <section role="alert" className="flex flex-col gap-3 rounded-lg bg-rose-50 p-4 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between">
+          <span>{error}</span>
+          <button type="button" onClick={() => void load()} 
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white hover:bg-rose-700">
+          <RotateCw className="h-4 w-4" />Try again</button></section>
+        }
 
         <section className=" rounded-xl bg-white shadow-md p-4 ">
           <div className="flex gap-2 border-b border-slate-100/10 justify-between ">

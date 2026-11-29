@@ -205,16 +205,14 @@ export default function LocationUi({user}) {
                     </div>
                   </div>
 
-                  {error ? (
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>
-                  ) : null}
+                  {error && <div className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</div>}
 
-                  {success ? (
-                    <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                  {success && (
+                    <div className="flex items-center gap-2 fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">
                       <CheckCircle2 className="h-4 w-4" />
                       {success}
                     </div>
-                  ) : null}
+                  )}
 
                   <button
                     type="submit"

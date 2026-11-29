@@ -270,7 +270,7 @@ export default function ReportPage() {
         </section>
 
         {(error || notice) && (
-          <div role={error ? "alert" : "status"} className={`flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm ${error ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+          <div role={error ? "alert" : "status"} className={`flex items-start gap-2 fixed left-1/2 top-6 z-40 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md shadow-lg border px-4 py-3 text-white text-sm ${error ? "bg-linear-to-br from-rose-500 to-rose-500" : "bg-linear-to-br from-emerald-500 to-emerald-500"}`}>
             {error ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
             {error || notice}
           </div>

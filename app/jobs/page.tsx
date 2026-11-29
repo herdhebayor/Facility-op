@@ -397,8 +397,8 @@ export default function TasksPage() {
           </header>
         </div>
 
-        {error && <section role="alert" className="flex items-center justify-between gap-3w-full absolute right-0 z-10 min-h-30 bg-rose-50 px-4 py-3 text-sm text-rose-800"><span>{error}</span><button type="button" onClick={() => void load()} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"><RotateCw className="h-4 w-4" />Retry</button></section>}
-        {success && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
+        {error && <section role="alert" className="flex items-center justify-between gap-3 fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg"><span>{error}</span><button type="button" onClick={() => void load()} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"><RotateCw className="h-4 w-4" />Retry</button></section>}
+        {success && <p role="status" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{success}</p>}
 
         <section className="px-4">
           <div className="p-4 bg-white rounded-xl shadow-md">

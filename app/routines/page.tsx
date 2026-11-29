@@ -163,8 +163,8 @@ export default function RoutineChecksPage() {
           </div>
         </header>
 
-        {error && <p role="alert" className="rounded-lg w-[calc(100%-100px)] mx-auto border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
-        {notice && <p role="status" className="rounded-lg w-[calc(100%-100px)] mx-auto border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
+        {error && <div role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</div>}
+        {notice && <div role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)]  -translate-x-1/2 rounded-md flex justify-between  bg-linear-to-br from-emerald-500 to-emerald-500 px-4 py-3 text-sm text-white shadow-lg">{notice}<button type="button" onClick={() => setNotice("")} className="ml-3 font-semibold underline cursor-pointer">Dismiss</button></div>}
 
         {department.routines.map((routine) => {
           const completed = routine.tasks.filter((task) => routine.completions.some((entry) => entry.taskId === task._id && entry.completedAt)).length;

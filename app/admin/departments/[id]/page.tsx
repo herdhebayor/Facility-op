@@ -339,7 +339,7 @@ export default function DepartmentDetailPage() {
             Back to departments
           </Link>
         ) : null}
-        {error && <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50    py-3 text-sm text-rose-700">{error}</p>}
+        {error && <div role="alert" className="fixed left-1/2 top-6 z-100 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md bg-linear-to-br from-rose-500 to-rose-500 px-4 py-3 text-sm text-white shadow-lg">{error}</div>}
         <div className="p-4">
           <header className="overflow-hidden rounded-xl p-4    bg-linear-to-br from-indigo-950 via-indigo-800 to-violet-600 text-white shadow-xl shadow-indigo-950/10">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">

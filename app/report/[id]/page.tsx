@@ -165,7 +165,7 @@ export default function ReportDetailPage() {
         </button>
 
         {(error || notice) && (
-          <p role={error ? "alert" : "status"} className={`rounded-2xl border px-4 py-3 text-sm ${error ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+          <p role={error ? "alert" : "status"} className={`fixed left-1/2 top-6 z-40 w-[calc(100%-2rem)] -translate-x-1/2 rounded-md text-sm px-4 py-3 ${error ? "bg-linear-to-br from-rose-500 to-rose-500" : "bg-linear-to-br from-emerald-500 to-emerald-500"}`}>
             {error || notice}
           </p>
         )}
